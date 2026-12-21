@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FBR Digital Invoicing v3.0 — Engineering Workshop</title>
+<style>
+  :root {
+    --navy: #102A43;
+    --navy-light: #243B53;
+    --teal: #0F766E;
+    --teal-hover: #0D9488;
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #0F172A;
+    --muted: #64748B;
+    --danger: #DC2626;
+    --amber: #D97706;
+    --green: #16A34A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+  .sidebar {
+    width: 245px;
+    background: var(--navy);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .brand { padding: 18px 18px 14px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .brand h1 { margin: 0; font-size: 16px; letter-spacing: 0.2px; }
+  .brand small { display: block; margin-top: 4px; color: #9FB3C8; font-size: 12px; }
+  .mode-pill {
+    margin: 12px 18px 8px; padding: 7px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; text-align: center; background: rgba(255,255,255,0.1);
+  }
+  .mode-simulator { background: #92400E; color: #FEF3C7; }
+  .mode-sandbox { background: #1D4ED8; color: #DBEAFE; }
+  .mode-production { background: #15803D; color: #DCFCE7; }
+  .nav { padding: 8px 10px; flex: 1; }
+  .nav button {
+    width: 100%; text-align: left; background: transparent; color: #D9E2EC;
+    border: none; padding: 10px 14px; margin-bottom: 4px; border-radius: 7px;
+    cursor: pointer; font-size: 13.5px; font-weight: 500; display: flex; align-items: center; gap: 10px;
+  }
+  .nav button:hover { background: var(--navy-light); color: #fff; }
+  .nav button.active { background: var(--teal); color: #fff; font-weight: 600; }
+  .sidebar-footer { padding: 14px 18px; font-size: 11.5px; color: #9FB3C8; border-top: 1px solid rgba(255,255,255,0.1); }
+
+  .main { flex: 1; padding: 20px 24px; overflow-y: auto; max-width: 1380px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .topbar h2 { margin: 0; font-size: 20px; color: var(--navy); }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; }
+  .kpi .label { color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; }
+  .kpi .val { font-size: 21px; font-weight: 700; color: var(--navy); margin-top: 5px; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--navy); border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .field label { font-size: 12px; font-weight: 600; color: #334155; }
+  input, select, textarea {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; font-family: inherit; background: #fff;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--teal); box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+  }
+
+  .btn {
+    padding: 8px 13px; border-radius: 6px; border: none; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-primary:hover { background: var(--teal-hover); }
+  .btn-navy { background: var(--navy); color: #fff; }
+  .btn-navy:hover { background: var(--navy-light); }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #F8FAFC; }
+  .btn-danger { background: #FEE2E2; color: var(--danger); }
+  .btn-danger:hover { background: #FECACA; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  th, td { padding: 8px 7px; text-align: left; border-bottom: 1px solid #E2E8F0; }
+  th { background: #F8FAFC; color: #334155; font-weight: 600; font-size: 11.8px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .adv-row td { background: #F8FAFC; padding: 8px 12px; border-bottom: 2px solid #CBD5E1; }
+  .adv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .adv-grid .field label { font-size: 11px; color: var(--muted); }
+  .adv-grid input, .adv-grid select { padding: 5px 7px; font-size: 12px; }
+
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; }
+  .b-Draft { background: #E2E8F0; color: #334155; }
+  .b-Validated { background: #DBEAFE; color: #1D4ED8; }
+  .b-Submitted { background: #DCFCE7; color: #15803D; }
+  .b-Rejected { background: #FEE2E2; color: #B91C1C; }
+
+  .banner-edit {
+    display: none; background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E;
+    padding: 9px 14px; border-radius: 8px; margin-bottom: 14px; align-items: center; justify-content: space-between;
+  }
+  .hint-box {
+    background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A;
+    padding: 9px 12px; border-radius: 7px; font-size: 12.5px; margin-bottom: 12px;
+  }
+  .hs-dropdown {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 50;
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    max-height: 220px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.12); display: none;
+  }
+  .hs-opt { padding: 7px 10px; cursor: pointer; font-size: 12px; border-bottom: 1px solid #F1F5F9; }
+  .hs-opt:hover { background: #F0FDF4; }
+  .hs-opt strong { color: var(--navy); }
+
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: #fff;
+    padding: 12px 18px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    display: none; z-index: 999; max-width: 480px;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none;
+    align-items: center; justify-content: center; z-index: 900;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; width: 760px; max-width: 94vw; max-height: 86vh; overflow: auto; border-radius: 10px; padding: 20px; }
+  pre { background: #0F172A; color: #E2E8F0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  .totals-box {
+    margin-left: auto; width: 360px; background: #F8FAFC; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .totals-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; }
+  .totals-grand { border-top: 2px solid var(--navy); margin-top: 6px; padding-top: 8px; font-weight: 700; font-size: 15.5px; color: var(--navy); }
+  .guide-step { background: #F8FAFC; border-left: 4px solid var(--teal); padding: 10px 14px; margin-bottom: 10px; border-radius: 0 6px 6px 0; }
+  .tab-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab-bar button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  @media print {
+    .sidebar, .topbar button, .topbar a, .no-print { display: none !important; }
+    .main { padding: 0; max-width: 100%; }
+    .card { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <h1 id="sidebarWorkshopName">FBR Workshop DI</h1>
+    <small>v3.3 · PRAL API v1.12</small>
+  </div>
+  <div id="modePill" class="mode-pill mode-simulator">MODE: LOCAL SIMULATOR</div>
+  <nav class="nav">
+    <button class="active" data-view="dashboard">Dashboard</button>
+    <button data-view="new-invoice">+ New Tax Invoice</button>
+    <button data-view="invoices">Invoices &amp; FBR Logs</button>
+    <button data-view="customers">Customers (Buyers)</button>
+    <button data-view="catalog">Workshop HS Catalog</button>
+    <button data-view="purchases">Purchases (Stock In)</button>
+    <button data-view="reports">FBR Reports</button>
+    <button data-view="settings">Settings &amp; IRIS Setup</button>
+  </nav>
+  <div class="sidebar-footer">
+    D-Drive Offline SQLite · FBR PRAL Sandbox &amp; Production Ready
+  </div>
+</aside>
+
+<main class="main">
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <div class="topbar">
+      <h2>Dashboard</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="openImportModal()">Import Invoices (Excel/CSV)</button>
+        <button class="btn btn-outline" onclick="window.location='/api/export/csv'">Export Register CSV</button>
+        <button class="btn btn-primary" onclick="switchView('new-invoice')">+ Create New Invoice</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">FBR Submitted Gross</div>
+        <div class="val" id="kpiRev">PKR 0</div>
+        <div class="sub" id="kpiSubCount">0 submitted invoices</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Total Taxes Reported</div>
+        <div class="val" id="kpiTax">PKR 0</div>
+        <div class="sub">Sales + Further + FED + 236 Tax</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Draft / Pending</div>
+        <div class="val" id="kpiDrafts">0</div>
+        <div class="sub" id="kpiRej">0 rejected</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Directory &amp; HS Codes</div>
+        <div class="val" id="kpiDir">0 / 0</div>
+        <div class="sub" id="kpiHs">0 HS codes loaded</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Recent Invoices</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Invoice No</th><th>Date</th><th>Buyer</th><th>FBR IRN</th><th>Status</th><th class="num">Gross (PKR)</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="recentBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- NEW INVOICE -->
+  <section id="view-new-invoice" class="view">
+    <div class="topbar">
+      <h2>Create FBR Sales Tax Invoice</h2>
+      <button class="btn btn-outline" onclick="resetInvoiceForm()">Reset Form</button>
+    </div>
+
+    <div id="editBanner" class="banner-edit">
+      <span id="editBannerText">Editing Draft Invoice</span>
+      <button class="btn btn-outline btn-sm" onclick="resetInvoiceForm()">Cancel Edit</button>
+    </div>
+
+    <div class="card">
+      <h3>1. Invoice, Challan / P.O. &amp; Buyer Details</h3>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>Local Invoice No</label><input id="invLocalNo" placeholder="Auto-generated" /></div>
+        <div class="field"><label>Invoice Date</label><input id="invDate" type="date" /></div>
+        <div class="field">
+          <label>Invoice Type</label>
+          <select id="invType">
+            <option value="Sale Invoice">Sale Invoice</option>
+            <option value="Debit Note">Debit Note</option>
+            <option value="Credit Note">Credit Note</option>
+          </select>
+        </div>
+        <div class="field"><label>FBR Scenario ID (All 28)</label><select id="invScenario" onchange="onScenarioChange()"></select></div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>Challan No.</label><input id="invChallanNo" placeholder="e.g. DC-104" /></div>
+        <div class="field"><label>Challan Date</label><input id="invChallanDate" type="date" /></div>
+        <div class="field"><label>P.O. No.</label><input id="invPoNo" placeholder="e.g. PO-2026-88" /></div>
+        <div class="field"><label>Original Ref IRN (Debit/Credit)</label><input id="invRefNo" placeholder="Optional for Sale Invoice" /></div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div class="field">
+          <label>Select Saved Customer</label>
+          <select id="invCustomerSelect" onchange="applySelectedCustomer()">
+            <option value="">-- Enter manually or select --</option>
+          </select>
+        </div>
+        <div class="field"><label>Buyer Business Name (Exact as FBR Profile) *</label><input id="buyerName" placeholder="e.g. SKITE (PRIVATE) LIMITED" /></div>
+        <div class="field">
+          <label>Buyer Registration Type</label>
+          <select id="buyerRegType" onchange="onBuyerRegChange()">
+            <option value="Registered">Registered (NTN/STRN)</option>
+            <option value="Unregistered">Unregistered (Add Further Tax)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="field"><label>Buyer NTN / Reg. No. / CNIC</label><input id="buyerNtn" placeholder="e.g. 6622439 or 6622439-5" /></div>
+        <div class="field"><label>Buyer STRN # (Optional)</label><input id="buyerStrn" placeholder="Sales Tax Reg. No." /></div>
+        <div class="field"><label>Buyer Province</label><select id="buyerProvince"></select></div>
+        <div class="field"><label>Buyer Address (Exact as FBR Profile)</label><input id="buyerAddress" placeholder="Plot No. A-03, Sector- 32/A, Korangi" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <h3 style="margin:0;border:none;padding:0;">2. Workshop Line Items (HS Code, UoM, SRO, 3rd Sch. &amp; Tax)</h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="quickCatalogSelect" style="width:300px;">
+            <option value="">+ Quick-add from Workshop Catalog...</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="addCatalogRow()">Add Selected</button>
+          <button class="btn btn-navy btn-sm" onclick="addBlankItemRow()">+ Blank Row</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:98px;">HS Code</th>
+              <th style="min-width:170px;">Description</th>
+              <th style="width:160px;">Sale Type</th>
+              <th style="width:62px;">Qty</th>
+              <th style="width:92px;">Unit Price</th>
+              <th style="width:68px;">Tax %</th>
+              <th style="width:62px;">F.Tax %</th>
+            <th style="width:82px;">F.Tax Amt</th>
+              <th style="width:96px;" class="num">Line Total</th>
+              <th style="width:90px;">SRO / More</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:16px;gap:16px;flex-wrap:wrap;">
+        <div class="field" style="flex:1;min-width:260px;">
+          <label>Comments / Work Order Notes (Printed on Invoice)</label>
+          <textarea id="invNotes" rows="4" placeholder="e.g. Job Card #402 — Lathe turning and steel bracket welding"></textarea>
+        </div>
+        <div class="totals-box">
+          <div class="totals-row"><span>Total Quantity</span><strong id="totQty">0</strong></div>
+          <div class="totals-row"><span>Net Value (Excl. Tax)</span><strong id="totExcl">PKR 0.00</strong></div>
+          <div class="totals-row"><span>Sales Tax (GST)</span><strong id="totST">PKR 0.00</strong></div>
+          <div class="totals-row"><span>Further Tax (Unreg.)</span><strong id="totFT">PKR 0.00</strong></div>
+          <div class="totals-row"><span>Extra Tax / FED</span><strong id="totExtraFed">PKR 0.00</strong></div>
+          <div class="totals-row"><span>FBR Invoice Total</span><strong id="totFbr">PKR 0.00</strong></div>
+          <div class="totals-row">
+            <span>Sec. 236 Tax (%) <input id="invTax236Pct" type="number" step="0.1" min="0" value="0" oninput="recalcTotals(true)" style="width:62px;padding:3px 6px;margin-left:4px;" /></span>
+            <strong id="tot236">PKR 0.00</strong>
+          </div>
+          <div class="totals-row totals-grand"><span>Gross Value</span><span id="totGrand">PKR 0.00</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button class="btn btn-primary" onclick="saveInvoiceWithPrompt()">Save Invoice (Ask FBR Upload)</button>
+        <button class="btn btn-navy" onclick="saveInvoice('validate')">Save &amp; Validate</button>
+        <button class="btn btn-outline" onclick="saveInvoice(false)">Save Draft Only</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVOICES HISTORY -->
+  <section id="view-invoices" class="view">
+    <div class="topbar">
+      <h2>Invoices &amp; FBR Submission Logs</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="invSearch" placeholder="Search invoice, buyer, IRN, challan..." oninput="loadInvoices()" style="width:240px;" />
+        <select id="invStatusFilter" onchange="loadInvoices()">
+          <option value="All">All Statuses</option>
+          <option value="Submitted">Submitted</option>
+          <option value="Validated">Validated</option>
+          <option value="Draft">Draft</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <button class="btn btn-outline" onclick="openImportModal()">Import Excel / CSV</button>
+        <button class="btn btn-outline" onclick="window.location='/api/export/csv'">Export CSV</button>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Invoice No</th><th>Date</th><th>Buyer</th><th>Mode</th><th>FBR IRN</th><th>Status</th><th class="num">Gross (PKR)</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="invoicesBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section id="view-customers" class="view">
+    <div class="topbar">
+      <h2>Customers (Buyers Directory)</h2>
+      <input id="custSearch" placeholder="Search customer, NTN, STRN..." oninput="loadCustomers()" style="width:240px;" />
+    </div>
+    <div class="hint-box">
+      <strong>FBR Profile Tip:</strong> Customer ka <strong>Name</strong> aur <strong>Address</strong> bilkul FBR Online Verification PDF jaisa same-to-same enter karein. NTN field mein <strong>Registration No</strong> (e.g. <code>6622439</code>) ya <strong>Reference No</strong> (e.g. <code>6622439-5</code>) dono chalte hain — software FBR ke liye automatically valid 7-digit NTN send karega.
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="custFormTitle" style="margin:0;border:none;padding:0;">Add New Customer</h3>
+        <button id="custCancelBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="resetCustomerForm()">Cancel Edit</button>
+      </div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>Customer ID (Auto)</label><input id="cCode" placeholder="e.g. CUS001" /></div>
+        <div class="field"><label>Company / Business Name *</label><input id="cName" placeholder="e.g. SKITE (PRIVATE) LIMITED" /></div>
+        <div class="field"><label>Full / Contact Name</label><input id="cFullName" placeholder="Optional" /></div>
+        <div class="field"><label>Section 236 Tax %</label><input id="cTax236" type="number" step="0.1" min="0" value="0" /></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>NTN / Reg. No. / CNIC</label><input id="cNtn" placeholder="e.g. 6622439 or 6622439-5" /></div>
+        <div class="field"><label>STRN #</label><input id="cStrn" placeholder="Optional" /></div>
+        <div class="field">
+          <label>Registration Type</label>
+          <select id="cReg"><option value="Registered">Registered</option><option value="Unregistered">Unregistered</option></select>
+        </div>
+        <div class="field"><label>Province</label><select id="cProv"></select></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="field"><label>Exact Address (As on FBR Profile)</label><input id="cAddr" /></div>
+        <div class="field"><label>Phone No.</label><input id="cPhone" /></div>
+      </div>
+      <button class="btn btn-primary" id="custSaveBtn" onclick="saveCustomer()">Save Customer</button>
+    </div>
+    <div class="card">
+      <h3>Saved Customers</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Business Name</th><th>NTN / STRN</th><th>Type</th><th>236 Tax %</th><th>Province</th><th>Actions</th></tr></thead>
+        <tbody id="customersBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CATALOG & HS MASTER -->
+  <section id="view-catalog" class="view">
+    <div class="topbar">
+      <h2>Workshop Product Catalog &amp; 8-Digit HS Codes</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-navy btn-sm" onclick="syncHsCodesFromFbr()">Sync HS Codes from FBR</button>
+        <button class="btn btn-outline btn-sm" onclick="openHsImportModal()">Import HS Excel/CSV</button>
+        <a class="btn btn-outline btn-sm" href="/api/catalog/pdf" target="_blank">Print Product List (PDF)</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="catFormTitle" style="margin:0;border:none;padding:0;">Add Workshop Item / Service</h3>
+        <button id="catCancelBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="resetCatalogForm()">Cancel Edit</button>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Quick Search FBR 8-Digit HS Code Master (<span id="hsCountLabel">0</span> codes loaded — type code or keyword to auto-fill)</label>
+        <input id="hsLookupInput" placeholder="Type e.g. 7308, 4819, steel, carton, shaft..." oninput="searchHsMaster()" onfocus="searchHsMaster()" autocomplete="off" />
+        <div id="hsLookupResults" class="hs-dropdown"></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>Product ID (Auto)</label><input id="catCode" placeholder="e.g. 1007" /></div>
+        <div class="field"><label>HS / PCT Code (XXXX.XXXX) *</label><input id="catHs" list="hsCodeList" oninput="onHsCodeInput(this)" placeholder="Type HS code or item..." /><datalist id="hsCodeList"></datalist></div>
+        <div class="field"><label>Cost Price (PKR)</label><input id="catCost" type="number" step="any" value="0" /></div>
+        <div class="field"><label>Sales Price (PKR)</label><input id="catPrice" type="number" step="any" value="0" /></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field" style="grid-column: span 2;"><label>Item / Service Description *</label><input id="catDesc" placeholder="e.g. Custom Steel Structure Fabrication" /></div>
+        <div class="field">
+          <label>Unit of Measure (UoM)</label>
+          <div style="display:flex;gap:4px;">
+            <input id="catUom" value="Numbers, pieces, units" style="flex:1;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="checkCatalogUom()" title="Check FBR allowed UoM for this HS code">FBR UoM</button>
+          </div>
+        </div>
+        <div class="field"><label>Tax Rate</label><input id="catRate" value="18%" /></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="field"><label>FBR Sale Type</label><select id="catSaleType"></select></div>
+        <div class="field"><label>Comments</label><input id="catComments" placeholder="Optional item notes" /></div>
+      </div>
+      <button class="btn btn-primary" id="catSaveBtn" onclick="saveCatalogItem()">Save to Catalog</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;border:none;padding:0;">Saved Products &amp; Services</h3>
+        <input id="catSearch" placeholder="Search by ID, HS code, description..." oninput="loadCatalog()" style="width:240px;" />
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>HS Code</th><th>Description</th><th>UoM</th><th>Rate</th><th class="num">Cost</th><th class="num">Sales Price</th><th>Actions</th></tr></thead>
+        <tbody id="catalogBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- PURCHASES (STOCK IN) -->
+  <section id="view-purchases" class="view">
+    <div class="topbar">
+      <h2>Purchases (Stock In)</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="switchView('reports'); setReportType('stock');">View Stock in Hand Report</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Record New Purchase / Raw Material Stock In</h3>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>Purchase Date *</label><input id="purDate" type="date" /></div>
+        <div class="field"><label>Supplier Name *</label><input id="purSupplier" placeholder="e.g. Karachi Steel Mills" /></div>
+        <div class="field"><label>Supplier NTN (Optional)</label><input id="purNtn" placeholder="e.g. 1234567" /></div>
+        <div class="field"><label>Bill / Challan Ref #</label><input id="purRef" placeholder="e.g. BILL-401" /></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field">
+          <label>Quick-Pick Product (Catalog)</label>
+          <select id="purCatalogSelect" onchange="applyPurchaseCatalog()">
+            <option value="">-- Optional: Select from Catalog --</option>
+          </select>
+        </div>
+        <div class="field"><label>HS Code</label><input id="purHs" list="hsCodeList" oninput="onHsCodeInput(this)" placeholder="e.g. 7308.9090" /></div>
+        <div class="field" style="grid-column: span 2;"><label>Item / Material Description *</label><input id="purDesc" placeholder="e.g. Custom Steel Structure Fabrication" /></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="field"><label>UoM</label><input id="purUom" value="Numbers, pieces, units" /></div>
+        <div class="field"><label>Quantity *</label><input id="purQty" type="number" step="any" min="0.01" value="1" oninput="updatePurTotal()" /></div>
+        <div class="field"><label>Cost Price (PKR)</label><input id="purCost" type="number" step="any" min="0" value="0" oninput="updatePurTotal()" /></div>
+        <div class="field"><label>Total Cost (PKR)</label><input id="purTotal" readonly style="background:#F1F5F9;font-weight:700;" value="0.00" /></div>
+      </div>
+      <div class="grid-4" style="align-items:end;">
+        <div class="field" style="grid-column: span 3;"><label>Notes / Remarks</label><input id="purNotes" placeholder="Optional purchase notes" /></div>
+        <div class="field"><button class="btn btn-primary" onclick="savePurchase()">+ Save Purchase (Add Stock)</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+        <h3 style="margin:0;border:none;padding:0;">Purchase History</h3>
+        <input id="purSearch" placeholder="Search supplier, item, HS code..." oninput="loadPurchases()" style="width:260px;padding:7px 10px;border:1px solid var(--border);border-radius:7px;" />
+      </div>
+      <table>
+        <thead><tr><th>Date</th><th>Supplier</th><th>Bill Ref</th><th>HS Code</th><th>Description</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Total</th><th>Actions</th></tr></thead>
+        <tbody id="purchasesTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FBR REPORTS -->
+  <section id="view-reports" class="view">
+    <div class="topbar">
+      <h2>FBR Sales Reports</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+        <button class="btn btn-outline" onclick="exportCurrentReportCsv()">Export CSV</button>
+        <button class="btn btn-navy" onclick="window.print()">Print Report</button>
+      </div>
+    </div>
+    <div class="card no-print">
+      <div class="tab-bar">
+        <button id="repTabMaster" class="btn btn-outline active" onclick="setReportType('master')">Sales Master Report for FBR</button>
+        <button id="repTabDetail" class="btn btn-outline" onclick="setReportType('detail')">Sales Detail Report for FBR</button>
+        <button id="repTabStock" class="btn btn-outline" onclick="setReportType('stock')">Stock in Hand By Date Wise</button>
+      </div>
+      <div class="grid-4">
+        <div class="field"><label>Date From</label><input id="repFrom" type="date" onchange="loadReport()" /></div>
+        <div class="field"><label>Date To</label><input id="repTo" type="date" onchange="loadReport()" /></div>
+        <div class="field">
+          <label>Status</label>
+          <select id="repStatus" onchange="loadReport()">
+            <option value="All">All Statuses</option>
+            <option value="Submitted">Submitted Only</option>
+            <option value="Draft">Draft Only</option>
+            <option value="Rejected">Rejected Only</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="loadReport()">Refresh Report</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 id="repTitle">Sales Master Report for FBR</h3>
+      <div id="repSummary" style="font-size:13px;color:var(--muted);margin-bottom:10px;"></div>
+      <div style="overflow-x:auto;">
+        <table id="repTable">
+          <thead id="repHead"></thead>
+          <tbody id="repBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS & IRIS GUIDE -->
+  <section id="view-settings" class="view">
+    <div class="topbar"><h2>Workshop Profile, FBR API Settings &amp; IRIS Setup Guide</h2></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Sole Proprietorship Business Profile</h3>
+        <div class="field" style="margin-bottom:10px;"><label>Workshop / Business Name (As on FBR IRIS)</label><input id="sBizName" /></div>
+        <div class="field" style="margin-bottom:10px;"><label>Proprietor Full Name</label><input id="sPropName" /></div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field"><label>NTN (7 digits) or CNIC (13 digits)</label><input id="sNtn" placeholder="e.g. 4220159325401" /></div>
+          <div class="field"><label>STRN (If Sales Tax Registered)</label><input id="sStrn" placeholder="Optional" /></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field"><label>Province</label><select id="sProv"></select></div>
+          <div class="field"><label>Phone</label><input id="sPhone" /></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;"><label>Workshop Address</label><input id="sAddr" /></div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="field"><label>Invoice Prefix</label><input id="sPrefix" placeholder="EW" /></div>
+          <div class="field"><label>Default Sales Tax</label><input id="sTaxRate" value="18%" /></div>
+          <div class="field"><label>Default Further Tax %</label><input id="sFurtherTaxPct" type="number" step="0.5" min="0" value="3" /></div>
+        </div>
+
+        <h3 style="margin-top:16px;">FBR PRAL API Connection</h3>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Active Mode</label>
+          <select id="sApiMode">
+            <option value="simulator">Local Simulator (Offline Testing — No Token Needed)</option>
+            <option value="sandbox">FBR PRAL Sandbox (gw.fbr.gov.pk/..._sb)</option>
+            <option value="production">FBR PRAL Production (Live Legal Invoices)</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>FBR PRAL Bearer Token (From iris.fbr.gov.pk)</label>
+          <div style="display:flex;gap:6px;">
+            <input id="sToken" type="password" placeholder="Paste your PRAL Bearer token here" style="flex:1;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleTokenVisibility()">Show</button>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Static-IP Proxy URL (Optional)</label>
+          <input id="sProxy" placeholder="Leave blank if using direct Static IP (14.192.154.140)" />
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          <button class="btn btn-navy" onclick="testConnection()">Test FBR Token &amp; IP</button>
+          <a class="btn btn-outline" href="/api/backup/db">Download DB Backup (.db)</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>FBR IRIS Setup &amp; Sandbox Testing Guide</h3>
+        <div class="guide-step"><strong>Step 1: Verify Static IP &amp; Token</strong><br/>Paste your Sandbox Token from <code>iris.fbr.gov.pk</code>, switch Mode to <strong>FBR PRAL Sandbox</strong>, Save, and click <strong>Test FBR Token &amp; IP</strong>.</div>
+        <div class="guide-step"><strong>Step 2: Sync Official FBR HS Codes</strong><br/>Go to <strong>Workshop HS Catalog</strong> and click <strong>Sync HS Codes from FBR</strong> (or upload <code>8 Digit HS Code-2025.xlsx</code>) so every item uses exact FBR codes &amp; allowed UoM.</div>
+        <div class="guide-step"><strong>Step 3: Add Exact Customer Profiles</strong><br/>Enter Customer Name, Address, and NTN (Registration No or Reference No like <code>6622439-5</code>) directly from their FBR Verification PDF.</div>
+        <div class="guide-step"><strong>Step 4: Clear Assigned Sandbox Scenarios</strong><br/>Pick each assigned Scenario ID (<code>SN001–SN028</code>), Validate, then Submit until IRIS unlocks <strong>Production Environment</strong>.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- JSON MODAL -->
+<div id="jsonModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;color:var(--navy);">FBR DI API v1.12 JSON Payload &amp; Response</h3>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('jsonModal').classList.remove('open')">Close</button>
+    </div>
+    <label style="font-weight:600;font-size:12px;">Request JSON (Sent to PRAL)</label>
+    <pre id="modalReqJson"></pre>
+    <label style="font-weight:600;font-size:12px;">Last FBR Response JSON</label>
+    <pre id="modalRespJson"></pre>
+  </div>
+</div>
+
+<!-- 2-STEP FBR UPLOAD CONFIRM MODAL -->
+<div id="fbrPromptModal" class="modal-bg">
+  <div class="modal" style="width:460px;">
+    <h3 style="margin-top:0;color:var(--navy);">Invoice Saved Locally</h3>
+    <p id="fbrPromptMsg" style="font-size:13.5px;color:#334155;"></p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+      <button class="btn btn-outline" onclick="finishFbrPrompt('draft')">Keep as Draft</button>
+      <button class="btn btn-navy" onclick="finishFbrPrompt('validate')">Validate Only</button>
+      <button class="btn btn-primary" onclick="finishFbrPrompt('submit')">Upload to FBR Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- BULK INVOICE IMPORT MODAL -->
+<div id="importModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" style="width:540px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;color:var(--navy);">Bulk Import Invoices (Excel .xlsx / .csv)</h3>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('importModal').classList.remove('open')">Close</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">Upload your Excel (<code>.xlsx</code>) or CSV file. Rows sharing the same <code>local_invoice_no</code> are grouped into multi-line Draft invoices.</p>
+    <div style="margin-bottom:12px;"><a class="btn btn-outline btn-sm" href="/api/import/template">Download Sample CSV Template</a></div>
+    <div class="field" style="margin-bottom:14px;"><label>Select .xlsx or .csv file</label><input id="importFile" type="file" accept=".xlsx,.csv" /></div>
+    <div id="importResult" style="display:none;margin-bottom:12px;font-size:12.5px;padding:10px;border-radius:6px;background:#F8FAFC;border:1px solid var(--border);"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-outline" onclick="document.getElementById('importModal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="runBulkImport()">Upload &amp; Import Drafts</button>
+    </div>
+  </div>
+</div>
+
+<!-- HS CODE EXCEL IMPORT MODAL -->
+<div id="hsImportModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" style="width:520px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;color:var(--navy);">Import 8-Digit HS Code Excel / CSV</h3>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('hsImportModal').classList.remove('open')">Close</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">Upload your <code>8 Digit HS Code-2025.xlsx</code> (or CSV) file. The software automatically detects <code>XXXX.XXXX</code> HS codes and their official descriptions.</p>
+    <div class="field" style="margin-bottom:14px;"><label>Select HS Code .xlsx or .csv file</label><input id="hsImportFile" type="file" accept=".xlsx,.csv" /></div>
+    <div id="hsImportResult" style="display:none;margin-bottom:12px;font-size:12.5px;padding:10px;border-radius:6px;background:#F8FAFC;border:1px solid var(--border);"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-outline" onclick="document.getElementById('hsImportModal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="runHsImport()">Import HS Codes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let META = { provinces: [], scenarios: [], scenario_sale_types: {}, sale_types: [], uoms: [], hs_codes_count: 0 };
+let CUSTOMERS = [];
+let CATALOG = [];
+let SETTINGS = {};
+let ROW_SEQ = 0;
+let EDITING_INVOICE_ID = null;
+let EDITING_CUSTOMER_ID = null;
+let EDITING_CATALOG_ID = null;
+let PENDING_SAVED_INV = null;
+let CURRENT_REPORT = "master";
+
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function escAttr(s) { return esc(s).replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function fmt(n) { return Number(n || 0).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.background = isErr ? "#B91C1C" : "#102A43";
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 5000);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || data.message || "Request failed");
+  return data;
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || "");
+      resolve(res.includes(",") ? res.split(",")[1] : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function switchView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  document.querySelector(`.nav button[data-view="${name}"]`).classList.add("active");
+  if (name === "dashboard") loadDashboard();
+  if (name === "invoices") loadInvoices();
+  if (name === "customers") loadCustomers();
+  if (name === "catalog") loadCatalog();
+  if (name === "reports") loadReport();
+  if (name === "purchases") { if (!document.getElementById("purDate").value) document.getElementById("purDate").value = todayStr(); refreshPurchaseCatalogDropdown(); loadPurchases(); }
+  if (name === "settings") loadSettings();
+  if (name === "new-invoice") prepareNewInvoice();
+}
+document.querySelectorAll(".nav button").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+
+function populateSelect(id, options, valKey, labelKey) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = "";
+  options.forEach(o => {
+    const opt = document.createElement("option");
+    opt.value = valKey ? o[valKey] : o;
+    opt.textContent = labelKey ? o[labelKey] : o;
+    sel.appendChild(opt);
+  });
+}
+
+async function init() {
+  META = await api("/api/meta");
+  populateSelect("buyerProvince", META.provinces);
+  populateSelect("cProv", META.provinces);
+  populateSelect("sProv", META.provinces);
+  populateSelect("invScenario", META.scenarios, "id", "label");
+  populateSelect("catSaleType", META.sale_types);
+  document.getElementById("hsCountLabel").textContent = META.hs_codes_count || 0;
+
+  await loadSettings();
+  await loadCustomers();
+  await loadCatalog();
+  await loadDashboard();
+  resetInvoiceForm();
+}
+
+async function loadDashboard() {
+  const d = await api("/api/dashboard");
+  const s = d.summary;
+  document.getElementById("kpiRev").textContent = "PKR " + fmt(s.submitted_revenue);
+  document.getElementById("kpiSubCount").textContent = `${s.submitted_count || 0} submitted invoices`;
+  document.getElementById("kpiTax").textContent = "PKR " + fmt(s.submitted_tax);
+  document.getElementById("kpiDrafts").textContent = s.draft_count || 0;
+  document.getElementById("kpiRej").textContent = `${s.rejected_count || 0} rejected`;
+  document.getElementById("kpiDir").textContent = `${d.customers_count} / ${d.catalog_count}`;
+  document.getElementById("kpiHs").textContent = `${d.hs_codes_count || 0} HS codes loaded`;
+
+  const tb = document.getElementById("recentBody");
+  if (!d.recent_invoices.length) {
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">No invoices yet. Click "+ Create New Invoice" to start.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = d.recent_invoices.map(r => `
+    <tr>
+      <td><strong>${esc(r.local_invoice_no)}</strong></td>
+      <td>${esc(r.invoice_date)}</td>
+      <td>${esc(r.buyer_business_name)}</td>
+      <td><code style="font-size:11.5px;">${esc(r.fbr_irn || "—")}</code></td>
+      <td><span class="badge b-${escAttr(r.status)}">${esc(r.status)}</span></td>
+      <td class="num"><strong>${fmt(r.gross_total || r.grand_total)}</strong></td>
+      <td>
+        <a class="btn btn-outline btn-sm" href="/api/invoices/${r.id}/pdf" target="_blank">PDF</a>
+        <button class="btn btn-outline btn-sm" onclick="cloneInvoice(${r.id})">Clone</button>
+        <button class="btn btn-outline btn-sm" onclick="viewJson(${r.id})">JSON</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+/* ---------------- SETTINGS ---------------- */
+function toggleTokenVisibility() {
+  const inp = document.getElementById("sToken");
+  const btn = inp.nextElementSibling;
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "Hide"; }
+  else { inp.type = "password"; btn.textContent = "Show"; }
+}
+
+async function loadSettings() {
+  SETTINGS = await api("/api/settings");
+  document.getElementById("sBizName").value = SETTINGS.business_name || "";
+  document.getElementById("sPropName").value = SETTINGS.proprietor_name || "";
+  document.getElementById("sNtn").value = SETTINGS.ntn_cnic || "";
+  document.getElementById("sStrn").value = SETTINGS.strn || "";
+  document.getElementById("sProv").value = SETTINGS.province || "Sindh";
+  document.getElementById("sPhone").value = SETTINGS.phone || "";
+  document.getElementById("sAddr").value = SETTINGS.address || "";
+  document.getElementById("sPrefix").value = SETTINGS.invoice_prefix || "EW";
+  document.getElementById("sTaxRate").value = SETTINGS.default_tax_rate || "18%";
+  document.getElementById("sFurtherTaxPct").value = SETTINGS.default_further_tax_pct || "3";
+  document.getElementById("sApiMode").value = SETTINGS.api_mode || "simulator";
+  document.getElementById("sToken").value = SETTINGS.fbr_token || "";
+  document.getElementById("sProxy").value = SETTINGS.proxy_url || "";
+
+  const name = SETTINGS.business_name && !SETTINGS.business_name.startsWith("[") ? SETTINGS.business_name : "FBR Workshop DI";
+  document.getElementById("sidebarWorkshopName").textContent = name;
+  const pill = document.getElementById("modePill");
+  const m = (SETTINGS.api_mode || "simulator").toLowerCase();
+  pill.className = "mode-pill mode-" + m;
+  pill.textContent = m === "simulator" ? "MODE: LOCAL SIMULATOR" : (m === "sandbox" ? "MODE: FBR SANDBOX" : "MODE: FBR PRODUCTION");
+}
+
+async function saveSettings() {
+  try {
+    await api("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({
+        business_name: document.getElementById("sBizName").value,
+        proprietor_name: document.getElementById("sPropName").value,
+        ntn_cnic: document.getElementById("sNtn").value,
+        strn: document.getElementById("sStrn").value,
+        province: document.getElementById("sProv").value,
+        phone: document.getElementById("sPhone").value,
+        address: document.getElementById("sAddr").value,
+        invoice_prefix: document.getElementById("sPrefix").value,
+        default_tax_rate: document.getElementById("sTaxRate").value,
+        default_further_tax_pct: document.getElementById("sFurtherTaxPct").value,
+        api_mode: document.getElementById("sApiMode").value,
+        fbr_token: document.getElementById("sToken").value,
+        proxy_url: document.getElementById("sProxy").value,
+      })
+    });
+    await loadSettings();
+    toast("Settings saved.");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function testConnection() {
+  try {
+    await saveSettings();
+    const res = await api("/api/test-connection", { method: "POST" });
+    toast(res.message, !res.ok);
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- CUSTOMERS ---------------- */
+async function loadCustomers() {
+  const q = encodeURIComponent(document.getElementById("custSearch")?.value || "");
+  CUSTOMERS = await api(`/api/customers?search=${q}`);
+  const allCusts = q ? await api("/api/customers") : CUSTOMERS;
+  const sel = document.getElementById("invCustomerSelect");
+  sel.innerHTML = `<option value="">-- Enter manually or select --</option>` +
+    allCusts.map(c => `<option value="${c.id}">[${esc(c.customer_code)}] ${esc(c.business_name)} (${esc(c.registration_type)})</option>`).join("");
+
+  const tb = document.getElementById("customersBody");
+  tb.innerHTML = CUSTOMERS.length ? CUSTOMERS.map(c => `
+    <tr>
+      <td><code>${esc(c.customer_code || "")}</code></td>
+      <td><strong>${esc(c.business_name)}</strong>${c.full_name ? `<br/><small style="color:var(--muted);">${esc(c.full_name)}</small>` : ""}</td>
+      <td>${esc(c.ntn_cnic || "—")}${c.strn ? `<br/><small style="color:var(--muted);">STRN: ${esc(c.strn)}</small>` : ""}</td>
+      <td>${esc(c.registration_type)}</td>
+      <td>${Number(c.tax_236_pct || 0)}%</td>
+      <td>${esc(c.province)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="editCustomer(${c.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.id})">Del</button>
+      </td>
+    </tr>
+  `).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No customers found.</td></tr>`;
+}
+
+function resetCustomerForm() {
+  EDITING_CUSTOMER_ID = null;
+  document.getElementById("custFormTitle").textContent = "Add New Customer";
+  document.getElementById("custSaveBtn").textContent = "Save Customer";
+  document.getElementById("custCancelBtn").style.display = "none";
+  ["cCode","cName","cFullName","cNtn","cStrn","cAddr","cPhone"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("cTax236").value = "0";
+  document.getElementById("cReg").value = "Registered";
+  document.getElementById("cProv").value = SETTINGS.province || "Sindh";
+}
+
+function editCustomer(id) {
+  const c = CUSTOMERS.find(x => x.id === id);
+  if (!c) return;
+  EDITING_CUSTOMER_ID = id;
+  document.getElementById("custFormTitle").textContent = `Edit Customer (${c.customer_code || id})`;
+  document.getElementById("custSaveBtn").textContent = "Update Customer";
+  document.getElementById("custCancelBtn").style.display = "inline-flex";
+  document.getElementById("cCode").value = c.customer_code || "";
+  document.getElementById("cName").value = c.business_name || "";
+  document.getElementById("cFullName").value = c.full_name || "";
+  document.getElementById("cNtn").value = c.ntn_cnic || "";
+  document.getElementById("cStrn").value = c.strn || "";
+  document.getElementById("cReg").value = c.registration_type || "Registered";
+  document.getElementById("cProv").value = c.province || "Sindh";
+  document.getElementById("cAddr").value = c.address || "";
+  document.getElementById("cPhone").value = c.phone || "";
+  document.getElementById("cTax236").value = c.tax_236_pct || 0;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function saveCustomer() {
+  const payload = {
+    customer_code: document.getElementById("cCode").value,
+    business_name: document.getElementById("cName").value,
+    full_name: document.getElementById("cFullName").value,
+    ntn_cnic: document.getElementById("cNtn").value,
+    strn: document.getElementById("cStrn").value,
+    registration_type: document.getElementById("cReg").value,
+    province: document.getElementById("cProv").value,
+    address: document.getElementById("cAddr").value,
+    phone: document.getElementById("cPhone").value,
+    tax_236_pct: parseFloat(document.getElementById("cTax236").value || 0),
+  };
+  try {
+    if (EDITING_CUSTOMER_ID) {
+      await api(`/api/customers/${EDITING_CUSTOMER_ID}`, { method: "PUT", body: JSON.stringify(payload) });
+      toast("Customer updated.");
+    } else {
+      await api("/api/customers", { method: "POST", body: JSON.stringify(payload) });
+      toast("Customer saved.");
+    }
+    resetCustomerForm();
+    await loadCustomers();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteCustomer(id) {
+  await api("/api/customers/" + id, { method: "DELETE" });
+  await loadCustomers();
+  toast("Customer removed.");
+}
+
+/* ---------------- CATALOG & HS MASTER ---------------- */
+async function loadCatalog() {
+  const q = encodeURIComponent(document.getElementById("catSearch")?.value || "");
+  CATALOG = await api(`/api/catalog?search=${q}`);
+  const allCat = q ? await api("/api/catalog") : CATALOG;
+  const sel = document.getElementById("quickCatalogSelect");
+  sel.innerHTML = `<option value="">+ Quick-add from Workshop Catalog...</option>` +
+    allCat.map(i => `<option value="${i.id}">[${esc(i.product_code || i.id)}] ${esc(i.hs_code)} — ${esc(i.description)} (PKR ${fmt(i.unit_price)})</option>`).join("");
+
+  const tb = document.getElementById("catalogBody");
+  tb.innerHTML = CATALOG.length ? CATALOG.map(i => `
+    <tr>
+      <td><code>${esc(i.product_code || i.id)}</code></td>
+      <td><code>${esc(i.hs_code)}</code></td>
+      <td><strong>${esc(i.description)}</strong>${i.comments ? `<br/><small style="color:var(--muted);">${esc(i.comments)}</small>` : ""}</td>
+      <td>${esc(i.uom)}</td>
+      <td>${esc(i.tax_rate)}</td>
+      <td class="num">${fmt(i.cost_price || 0)}</td>
+      <td class="num"><strong>${fmt(i.unit_price)}</strong></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="editCatalogItem(${i.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCatalog(${i.id})">Del</button>
+      </td>
+    </tr>
+  `).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No items found.</td></tr>`;
+}
+
+function resetCatalogForm() {
+  EDITING_CATALOG_ID = null;
+  document.getElementById("catFormTitle").textContent = "Add Workshop Item / Service";
+  document.getElementById("catSaveBtn").textContent = "Save to Catalog";
+  document.getElementById("catCancelBtn").style.display = "none";
+  ["catCode","catHs","catDesc","catComments"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("catCost").value = "0";
+  document.getElementById("catPrice").value = "0";
+  document.getElementById("catUom").value = "Numbers, pieces, units";
+  document.getElementById("catRate").value = SETTINGS.default_tax_rate || "18%";
+}
+
+function editCatalogItem(id) {
+  const it = CATALOG.find(x => x.id === id);
+  if (!it) return;
+  EDITING_CATALOG_ID = id;
+  document.getElementById("catFormTitle").textContent = `Edit Product (${it.product_code || id})`;
+  document.getElementById("catSaveBtn").textContent = "Update Product";
+  document.getElementById("catCancelBtn").style.display = "inline-flex";
+  document.getElementById("catCode").value = it.product_code || "";
+  document.getElementById("catHs").value = it.hs_code || "";
+  document.getElementById("catDesc").value = it.description || "";
+  document.getElementById("catUom").value = it.uom || "Numbers, pieces, units";
+  document.getElementById("catCost").value = it.cost_price || 0;
+  document.getElementById("catPrice").value = it.unit_price || 0;
+  document.getElementById("catRate").value = it.tax_rate || "18%";
+  document.getElementById("catSaleType").value = it.sale_type || "Goods at Standard Rate (default)";
+  document.getElementById("catComments").value = it.comments || "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function saveCatalogItem() {
+  const payload = {
+    product_code: document.getElementById("catCode").value,
+    hs_code: document.getElementById("catHs").value,
+    description: document.getElementById("catDesc").value,
+    cost_price: parseFloat(document.getElementById("catCost").value || 0),
+    unit_price: parseFloat(document.getElementById("catPrice").value || 0),
+    uom: document.getElementById("catUom").value,
+    tax_rate: document.getElementById("catRate").value,
+    sale_type: document.getElementById("catSaleType").value,
+    comments: document.getElementById("catComments").value,
+  };
+  try {
+    if (EDITING_CATALOG_ID) {
+      await api(`/api/catalog/${EDITING_CATALOG_ID}`, { method: "PUT", body: JSON.stringify(payload) });
+      toast("Product updated.");
+    } else {
+      await api("/api/catalog", { method: "POST", body: JSON.stringify(payload) });
+      toast("Product added to catalog.");
+    }
+    resetCatalogForm();
+    await loadCatalog();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteCatalog(id) {
+  await api("/api/catalog/" + id, { method: "DELETE" });
+  await loadCatalog();
+  toast("Product deleted.");
+}
+
+async function searchHsMaster() {
+  const q = document.getElementById("hsLookupInput").value.trim();
+  const box = document.getElementById("hsLookupResults");
+  const res = await api(`/api/hs-codes?q=${encodeURIComponent(q)}&limit=25`);
+  document.getElementById("hsCountLabel").textContent = res.total;
+  if (!res.items.length) {
+    box.innerHTML = `<div class="hs-opt" style="color:var(--muted);">No matching HS code found. Sync from FBR or Import Excel.</div>`;
+  } else {
+    box.innerHTML = res.items.map(h => `
+      <div class="hs-opt" onclick="pickHsMaster('${escAttr(h.hs_code)}', '${escAttr(h.description)}')">
+        <strong>${esc(h.hs_code)}</strong> — ${esc(h.description)}
+      </div>
+    `).join("");
+  }
+  box.style.display = "block";
+}
+function pickHsMaster(code, desc) {
+  document.getElementById("catHs").value = code;
+  document.getElementById("catDesc").value = desc;
+  document.getElementById("hsLookupResults").style.display = "none";
+  document.getElementById("hsLookupInput").value = `${code} — ${desc}`;
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest("#hsLookupInput") && !e.target.closest("#hsLookupResults")) {
+    const b = document.getElementById("hsLookupResults");
+    if (b) b.style.display = "none";
+  }
+});
+
+async function syncHsCodesFromFbr() {
+  toast("Syncing official HS Codes from FBR PRAL...");
+  try {
+    const res = await api("/api/hs-codes/sync-fbr", { method: "POST", body: "{}" });
+    document.getElementById("hsCountLabel").textContent = res.total;
+    toast(res.message);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function checkCatalogUom() {
+  const code = document.getElementById("catHs").value.trim();
+  try {
+    const res = await api(`/api/hs-codes/uoms?hs_code=${encodeURIComponent(code)}`);
+    if (res.ok && res.uoms && res.uoms.length) {
+      document.getElementById("catUom").value = res.uoms[0];
+    }
+    toast(res.message, !res.ok);
+  } catch (e) { toast(e.message, true); }
+}
+
+function openHsImportModal() {
+  document.getElementById("hsImportFile").value = "";
+  const r = document.getElementById("hsImportResult");
+  r.style.display = "none"; r.textContent = "";
+  document.getElementById("hsImportModal").classList.add("open");
+}
+
+async function runHsImport() {
+  const fi = document.getElementById("hsImportFile");
+  if (!fi.files || !fi.files[0]) { toast("Select an .xlsx or .csv file first.", true); return; }
+  const box = document.getElementById("hsImportResult");
+  box.style.display = "block"; box.textContent = "Importing HS Codes...";
+  try {
+    const b64 = await fileToBase64(fi.files[0]);
+    const r = await api("/api/hs-codes/import", {
+      method: "POST",
+      body: JSON.stringify({ filename: fi.files[0].name, content_base64: b64 })
+    });
+    document.getElementById("hsCountLabel").textContent = r.total;
+    box.textContent = `Imported ${r.imported_count} HS Codes. Total in database: ${r.total}.`;
+    toast(`Imported ${r.imported_count} HS Codes.`);
+  } catch (e) {
+    box.textContent = "Failed: " + e.message;
+    toast(e.message, true);
+  }
+}
+
+/* ---------------- INVOICE BUILDER ---------------- */
+async function prepareNewInvoice() {
+  const m = await api("/api/meta");
+  if (!EDITING_INVOICE_ID && !document.getElementById("invLocalNo").value) {
+    document.getElementById("invLocalNo").value = m.next_invoice_no;
+  }
+}
+
+function resetInvoiceForm() {
+  EDITING_INVOICE_ID = null;
+  document.getElementById("editBanner").style.display = "none";
+  document.getElementById("invLocalNo").value = "";
+  document.getElementById("invDate").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("invType").value = "Sale Invoice";
+  document.getElementById("invScenario").value = "SN001";
+  document.getElementById("invChallanNo").value = "";
+  document.getElementById("invChallanDate").value = "";
+  document.getElementById("invPoNo").value = "";
+  document.getElementById("invCustomerSelect").value = "";
+  document.getElementById("buyerName").value = "";
+  document.getElementById("buyerRegType").value = "Registered";
+  document.getElementById("buyerNtn").value = "";
+  document.getElementById("buyerStrn").value = "";
+  document.getElementById("buyerProvince").value = SETTINGS.province || "Sindh";
+  document.getElementById("buyerAddress").value = "";
+  document.getElementById("invRefNo").value = "";
+  document.getElementById("invTax236Pct").value = "0";
+  document.getElementById("invNotes").value = "";
+  document.getElementById("itemsBody").innerHTML = "";
+  addBlankItemRow();
+  prepareNewInvoice();
+}
+
+function applySelectedCustomer() {
+  const cid = document.getElementById("invCustomerSelect").value;
+  const c = CUSTOMERS.find(x => String(x.id) === String(cid));
+  if (!c) return;
+  document.getElementById("buyerName").value = c.business_name;
+  document.getElementById("buyerNtn").value = c.ntn_cnic;
+  document.getElementById("buyerStrn").value = c.strn || "";
+  document.getElementById("buyerRegType").value = c.registration_type;
+  document.getElementById("buyerProvince").value = c.province;
+  document.getElementById("buyerAddress").value = c.address;
+  document.getElementById("invTax236Pct").value = c.tax_236_pct || 0;
+  onBuyerRegChange();
+}
+
+function onBuyerRegChange() {
+  const reg = document.getElementById("buyerRegType").value;
+  if (reg === "Unregistered" && document.getElementById("invScenario").value === "SN001") {
+    document.getElementById("invScenario").value = "SN002";
+  } else if (reg === "Registered" && document.getElementById("invScenario").value === "SN002") {
+    document.getElementById("invScenario").value = "SN001";
+  }
+  recalcTotals();
+}
+
+function onScenarioChange() {
+  const sc = document.getElementById("invScenario").value;
+  const mappedSaleType = META.scenario_sale_types[sc];
+  if (mappedSaleType) {
+    document.querySelectorAll("#itemsBody tr.main-row .i-stype").forEach(sel => { sel.value = mappedSaleType; });
+  }
+  if (sc === "SN002") document.getElementById("buyerRegType").value = "Unregistered";
+  else if (sc === "SN001") document.getElementById("buyerRegType").value = "Registered";
+  recalcTotals();
+}
+
+function addCatalogRow() {
+  const id = document.getElementById("quickCatalogSelect").value;
+  const item = CATALOG.find(x => String(x.id) === String(id));
+  if (!item) return;
+  addItemRow({
+    hs_code: item.hs_code, product_description: item.description, uom: item.uom,
+    sale_type: item.sale_type, quantity: 1, unit_price: item.unit_price, rate: item.tax_rate,
+  });
+  document.getElementById("quickCatalogSelect").value = "";
+}
+
+function addBlankItemRow() {
+  const sc = document.getElementById("invScenario").value || "SN001";
+  addItemRow({
+    hs_code: "7308.9090", product_description: "", uom: "Numbers, pieces, units",
+    sale_type: META.scenario_sale_types[sc] || "Goods at Standard Rate (default)",
+    quantity: 1, unit_price: 0, rate: SETTINGS.default_tax_rate || "18%",
+  });
+}
+
+function removeItemPair(rowId) {
+  document.querySelectorAll(`[data-rowid="${rowId}"]`).forEach(el => el.remove());
+  recalcTotals();
+}
+
+function toggleAdv(rowId) {
+  const adv = document.getElementById("adv-" + rowId);
+  adv.style.display = adv.style.display === "none" ? "table-row" : "none";
+}
+
+async function checkRowUom(rowId) {
+  const tr = document.querySelector(`tr.main-row[data-rowid="${rowId}"]`);
+  const adv = document.getElementById("adv-" + rowId);
+  const code = tr.querySelector(".i-hs").value.trim();
+  try {
+    const res = await api(`/api/hs-codes/uoms?hs_code=${encodeURIComponent(code)}`);
+    if (res.ok && res.uoms && res.uoms.length) {
+      const sel = adv.querySelector(".i-uom");
+      if (!Array.from(sel.options).some(o => o.value === res.uoms[0])) {
+        const opt = document.createElement("option");
+        opt.value = res.uoms[0]; opt.textContent = res.uoms[0];
+        sel.insertBefore(opt, sel.firstChild);
+      }
+      sel.value = res.uoms[0];
+    }
+    toast(res.message, !res.ok);
+  } catch (e) { toast(e.message, true); }
+}
+
+function addItemRow(it) {
+  ROW_SEQ += 1;
+  const rid = ROW_SEQ;
+  const tb = document.getElementById("itemsBody");
+  const saleOpts = META.sale_types.map(s => `<option value="${escAttr(s)}" ${s===it.sale_type?'selected':''}>${esc(s)}</option>`).join("");
+  const uomVal = it.uom || "Numbers, pieces, units";
+  const uomList = META.uoms.includes(uomVal) ? META.uoms : [uomVal, ...META.uoms];
+  const uomOpts = uomList.map(u => `<option value="${escAttr(u)}" ${u===uomVal?'selected':''}>${esc(u)}</option>`).join("");
+
+  const tr = document.createElement("tr");
+  tr.className = "main-row";
+  tr.dataset.rowid = rid;
+  tr.innerHTML = `
+    <td><input class="i-hs" list="hsCodeList" oninput="onHsCodeInput(this)" value="${escAttr(it.hs_code || '')}" placeholder="HS Code" style="width:100%;" /></td>
+    <td><input class="i-desc" value="${escAttr(it.product_description || '')}" placeholder="Item description" style="width:100%;" /></td>
+    <td><select class="i-stype" onchange="recalcTotals()" style="width:100%;">${saleOpts}</select></td>
+    <td><input class="i-qty" type="number" step="any" min="0.01" value="${it.quantity ?? 1}" oninput="recalcTotals()" style="width:100%;" /></td>
+    <td><input class="i-price" type="number" step="any" min="0" value="${it.unit_price ?? 0}" oninput="recalcTotals()" style="width:100%;" /></td>
+    <td><input class="i-rate" value="${escAttr(it.rate || '18%')}" oninput="recalcTotals()" style="width:100%;" /></td>
+    <td><input class="i-ft-pct" type="number" step="0.5" min="0" value="${it.further_tax_pct ?? ''}" placeholder="%" oninput="onItemFtPctChange(this)" style="width:100%;" /></td>
+    <td><input class="i-ft" type="number" step="any" min="0" value="${it.further_tax ?? 0}" oninput="recalcTotals(true)" style="width:100%;" /></td>
+    <td class="num"><strong class="i-total">0.00</strong></td>
+    <td style="white-space:nowrap;">
+      <button class="btn btn-outline btn-sm" onclick="toggleAdv(${rid})">SRO</button>
+      <button class="btn btn-danger btn-sm" onclick="removeItemPair(${rid})">&times;</button>
+    </td>
+  `;
+
+  const advTr = document.createElement("tr");
+  advTr.id = "adv-" + rid;
+  advTr.className = "adv-row";
+  advTr.dataset.rowid = rid;
+  advTr.style.display = "none";
+  advTr.innerHTML = `
+    <td colspan="9">
+      <div class="adv-grid">
+        <div class="field">
+          <label>Unit of Measure (UoM)</label>
+          <div style="display:flex;gap:4px;">
+            <select class="i-uom" style="flex:1;">${uomOpts}</select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="checkRowUom(${rid})" title="Check FBR allowed UoM">FBR</button>
+          </div>
+        </div>
+        <div class="field"><label>SRO Schedule No</label><input class="i-sro" value="${escAttr(it.sro_schedule_no || '')}" placeholder="e.g. 6th Schd" /></div>
+        <div class="field"><label>SRO Item Sr. No</label><input class="i-sroitem" value="${escAttr(it.sro_item_serial_no || '')}" placeholder="e.g. 100" /></div>
+        <div class="field"><label>FED Payable</label><input class="i-fed" type="number" step="any" min="0" value="${it.fed_payable ?? 0}" oninput="recalcTotals()" /></div>
+        <div class="field"><label>Extra Tax</label><input class="i-extra" type="number" step="any" min="0" value="${it.extra_tax ?? 0}" oninput="recalcTotals()" /></div>
+        <div class="field"><label>ST Withheld at Source</label><input class="i-wht" type="number" step="any" min="0" value="${it.sales_tax_withheld_at_source ?? 0}" /></div>
+        <div class="field"><label>Discount (PKR)</label><input class="i-disc" type="number" step="any" min="0" value="${it.discount ?? 0}" oninput="recalcTotals()" /></div>
+        <div class="field"><label>Unit R.P. (3rd Sch.)</label><input class="i-rp-unit" type="number" step="any" min="0" value="0" oninput="onUnitRpChange(this)" placeholder="Per-unit RP" /></div>
+        <div class="field"><label>Total R.P. (3rd Sch. FNV)</label><input class="i-fnv" type="number" step="any" min="0" value="${it.fixed_notified_value ?? 0}" oninput="recalcTotals()" /></div>
+      </div>
+    </td>
+  `;
+  tb.appendChild(tr);
+  tb.appendChild(advTr);
+  recalcTotals();
+}
+
+function recalcTotals(manualFT = false) {
+  const isUnreg = document.getElementById("buyerRegType").value === "Unregistered";
+  const ftPct = parseFloat(SETTINGS.default_further_tax_pct || "3") || 0;
+  let totQty = 0, sub = 0, totST = 0, totFT = 0, totEF = 0, fbrTot = 0;
+
+  document.querySelectorAll("#itemsBody tr.main-row").forEach(tr => {
+    const rid = tr.dataset.rowid;
+    const adv = document.getElementById("adv-" + rid);
+    const qty = parseFloat(tr.querySelector(".i-qty").value || 0);
+    const price = parseFloat(tr.querySelector(".i-price").value || 0);
+    const disc = parseFloat(adv.querySelector(".i-disc").value || 0);
+    const fed = parseFloat(adv.querySelector(".i-fed").value || 0);
+    const extra = parseFloat(adv.querySelector(".i-extra").value || 0);
+    const fnv = parseFloat(adv.querySelector(".i-fnv").value || 0);
+    const stype = (tr.querySelector(".i-stype").value || "").toLowerCase();
+    const rateStr = (tr.querySelector(".i-rate").value || "0%").trim();
+
+    const excl = Math.max(0, +(qty * price - disc).toFixed(2));
+    const taxBase = (fnv > 0 && stype.startsWith("3rd")) ? fnv : excl;
+    const pct = rateStr.endsWith("%") ? (parseFloat(rateStr.replace("%", "")) || 0) : 0;
+    const st = +(taxBase * pct / 100).toFixed(2);
+
+    const rpUnitEl = adv.querySelector(".i-rp-unit");
+    const rpUnit = rpUnitEl ? parseFloat(rpUnitEl.value || 0) : 0;
+    if (rpUnit > 0) {
+      adv.querySelector(".i-fnv").value = +(rpUnit * qty).toFixed(2);
+    }
+    const fnvNow = parseFloat(adv.querySelector(".i-fnv").value || 0);
+    const taxBaseNow = (fnvNow > 0 && stype.startsWith("3rd")) ? fnvNow : excl;
+    const stNow = +(taxBaseNow * pct / 100).toFixed(2);
+
+    const ftPctEl = tr.querySelector(".i-ft-pct");
+    const ftEl = tr.querySelector(".i-ft");
+    let ft = parseFloat(ftEl.value || 0);
+    if (!manualFT) {
+      const rowFtPct = ftPctEl && ftPctEl.value !== "" ? (parseFloat(ftPctEl.value) || 0) : (isUnreg ? ftPct : 0);
+      if (ftPctEl && ftPctEl.value === "" && isUnreg) ftPctEl.value = ftPct;
+      ft = +(excl * rowFtPct / 100).toFixed(2);
+      ftEl.value = ft;
+    }
+    const lineTot = +(excl + stNow + ft + fed + extra).toFixed(2);
+    tr.querySelector(".i-total").textContent = fmt(lineTot);
+    totQty += qty; sub += excl; totST += stNow; totFT += ft; totEF += (fed + extra); fbrTot += lineTot;
+  });
+
+  const pct236 = parseFloat(document.getElementById("invTax236Pct").value || 0) || 0;
+  const amt236 = +(fbrTot * pct236 / 100).toFixed(2);
+  const gross = +(fbrTot + amt236).toFixed(2);
+
+  document.getElementById("totQty").textContent = Number(totQty.toFixed(4));
+  document.getElementById("totExcl").textContent = "PKR " + fmt(sub);
+  document.getElementById("totST").textContent = "PKR " + fmt(totST);
+  document.getElementById("totFT").textContent = "PKR " + fmt(totFT);
+  document.getElementById("totExtraFed").textContent = "PKR " + fmt(totEF);
+  document.getElementById("totFbr").textContent = "PKR " + fmt(fbrTot);
+  document.getElementById("tot236").textContent = "PKR " + fmt(amt236);
+  document.getElementById("totGrand").textContent = "PKR " + fmt(gross);
+}
+
+function collectInvoicePayload() {
+  const rows = Array.from(document.querySelectorAll("#itemsBody tr.main-row"));
+  const items = rows.map(tr => {
+    const rid = tr.dataset.rowid;
+    const adv = document.getElementById("adv-" + rid);
+    const qty = parseFloat(tr.querySelector(".i-qty").value || 0);
+    const price = parseFloat(tr.querySelector(".i-price").value || 0);
+    const disc = parseFloat(adv.querySelector(".i-disc").value || 0);
+    const fnv = parseFloat(adv.querySelector(".i-fnv").value || 0);
+    const stype = tr.querySelector(".i-stype").value;
+    const rateStr = (tr.querySelector(".i-rate").value || "18%").trim();
+    const excl = Math.max(0, +(qty * price - disc).toFixed(2));
+    const taxBase = (fnv > 0 && stype.toLowerCase().startsWith("3rd")) ? fnv : excl;
+    const pct = rateStr.endsWith("%") ? (parseFloat(rateStr.replace("%","")) || 0) : 0;
+    const st = +(taxBase * pct / 100).toFixed(2);
+    return {
+      hs_code: tr.querySelector(".i-hs").value.trim(),
+      product_description: tr.querySelector(".i-desc").value.trim(),
+      uom: adv.querySelector(".i-uom").value,
+      sale_type: stype,
+      quantity: qty,
+      unit_price: price,
+      discount: disc,
+      rate: rateStr,
+      value_sales_excluding_st: excl,
+      sales_tax_applicable: st,
+      further_tax: parseFloat(tr.querySelector(".i-ft").value || 0),
+      fed_payable: parseFloat(adv.querySelector(".i-fed").value || 0),
+      extra_tax: parseFloat(adv.querySelector(".i-extra").value || 0),
+      fixed_notified_value: fnv,
+      sales_tax_withheld_at_source: parseFloat(adv.querySelector(".i-wht").value || 0),
+      sro_schedule_no: adv.querySelector(".i-sro").value.trim(),
+      sro_item_serial_no: adv.querySelector(".i-sroitem").value.trim(),
+    };
+  });
+  return {
+    local_invoice_no: document.getElementById("invLocalNo").value.trim(),
+    invoice_date: document.getElementById("invDate").value,
+    invoice_type: document.getElementById("invType").value,
+    scenario_id: document.getElementById("invScenario").value,
+    challan_no: document.getElementById("invChallanNo").value.trim(),
+    challan_date: document.getElementById("invChallanDate").value,
+    po_no: document.getElementById("invPoNo").value.trim(),
+    tax_236_pct: parseFloat(document.getElementById("invTax236Pct").value || 0) || 0,
+    buyer_business_name: document.getElementById("buyerName").value.trim(),
+    buyer_registration_type: document.getElementById("buyerRegType").value,
+    buyer_ntn_cnic: document.getElementById("buyerNtn").value.trim(),
+    buyer_strn: document.getElementById("buyerStrn").value.trim(),
+    buyer_province: document.getElementById("buyerProvince").value,
+    buyer_address: document.getElementById("buyerAddress").value.trim(),
+    invoice_ref_no: document.getElementById("invRefNo").value.trim(),
+    notes: document.getElementById("invNotes").value.trim(),
+    items,
+  };
+}
+
+async function saveInvoiceWithPrompt() {
+  try {
+    const payload = collectInvoicePayload();
+    const inv = EDITING_INVOICE_ID
+      ? await api(`/api/invoices/${EDITING_INVOICE_ID}`, { method: "PUT", body: JSON.stringify(payload) })
+      : await api("/api/invoices", { method: "POST", body: JSON.stringify(payload) });
+    PENDING_SAVED_INV = inv;
+    document.getElementById("fbrPromptMsg").textContent =
+      `Invoice ${inv.local_invoice_no} (Gross PKR ${fmt(inv.gross_total || inv.grand_total)}) save ho gayi hai. Kya abhi FBR par upload karni hai?`;
+    document.getElementById("fbrPromptModal").classList.add("open");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function finishFbrPrompt(choice) {
+  document.getElementById("fbrPromptModal").classList.remove("open");
+  const inv = PENDING_SAVED_INV;
+  PENDING_SAVED_INV = null;
+  if (!inv) return;
+  try {
+    if (choice === "validate" || choice === "submit") {
+      const res = await api(`/api/invoices/${inv.id}/${choice}`, { method: "POST" });
+      if (res.ok) toast(choice === "submit" ? `Submitted to FBR! IRN: ${res.invoice.fbr_irn}` : "FBR Validation Passed!");
+      else toast("FBR Error: " + res.error, true);
+    } else {
+      toast(`Draft ${inv.local_invoice_no} saved.`);
+    }
+    resetInvoiceForm();
+    switchView("invoices");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveInvoice(fbrAction) {
+  try {
+    const payload = collectInvoicePayload();
+    const inv = EDITING_INVOICE_ID
+      ? await api(`/api/invoices/${EDITING_INVOICE_ID}`, { method: "PUT", body: JSON.stringify(payload) })
+      : await api("/api/invoices", { method: "POST", body: JSON.stringify(payload) });
+    if (fbrAction === "validate" || fbrAction === "submit") {
+      const res = await api(`/api/invoices/${inv.id}/${fbrAction}`, { method: "POST" });
+      if (res.ok) toast(fbrAction === "submit" ? `Submitted to FBR! IRN: ${res.invoice.fbr_irn}` : "FBR Validation Passed (Status 00)!");
+      else toast("FBR Validation Error: " + res.error, true);
+    } else {
+      toast(`Draft ${inv.local_invoice_no} saved.`);
+    }
+    resetInvoiceForm();
+    switchView("invoices");
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- INVOICES LIST & ACTIONS ---------------- */
+async function loadInvoices() {
+  const q = encodeURIComponent(document.getElementById("invSearch").value || "");
+  const st = encodeURIComponent(document.getElementById("invStatusFilter").value || "All");
+  const rows = await api(`/api/invoices?status=${st}&search=${q}`);
+  const tb = document.getElementById("invoicesBody");
+  if (!rows.length) {
+    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No matching invoices found.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${esc(r.local_invoice_no)}</strong>${r.challan_no ? `<br/><small style="color:var(--muted);">DC: ${esc(r.challan_no)}</small>` : ""}</td>
+      <td>${esc(r.invoice_date)}</td>
+      <td>${esc(r.buyer_business_name)}<br/><small style="color:var(--muted);">${esc(r.buyer_ntn_cnic || r.buyer_registration_type)}</small></td>
+      <td><small>${esc((r.api_mode || "simulator").toUpperCase())}</small></td>
+      <td><code style="font-size:11.5px;">${esc(r.fbr_irn || "—")}</code>${r.fbr_error ? `<br/><small style="color:var(--danger);">${esc(r.fbr_error)}</small>` : ""}</td>
+      <td><span class="badge b-${escAttr(r.status)}">${esc(r.status)}</span></td>
+      <td class="num"><strong>${fmt(r.gross_total || r.grand_total)}</strong></td>
+      <td style="white-space:nowrap;">
+        ${r.status !== "Submitted" ? `<button class="btn btn-navy btn-sm" onclick="validateExisting(${r.id})">Validate</button>` : ""}
+        ${r.status !== "Submitted" ? `<button class="btn btn-primary btn-sm" onclick="submitExisting(${r.id})">Submit FBR</button>` : ""}
+        ${r.status !== "Submitted" ? `<button class="btn btn-outline btn-sm" onclick="editInvoice(${r.id})">Edit</button>` : `<button class="btn btn-outline btn-sm" onclick="createCreditNote(${r.id})">Credit Note</button>`}
+        <a class="btn btn-outline btn-sm" href="/api/invoices/${r.id}/pdf" target="_blank">PDF</a>
+        <button class="btn btn-outline btn-sm" onclick="viewJson(${r.id})">JSON</button>
+        ${r.status !== "Submitted" ? `<button class="btn btn-danger btn-sm" onclick="deleteInvoice(${r.id})">Del</button>` : ""}
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function validateExisting(id) {
+  try {
+    const res = await api(`/api/invoices/${id}/validate`, { method: "POST" });
+    if (res.ok) toast("FBR Validation Passed (Status 00 - Valid)!");
+    else toast("Validation Error: " + res.error, true);
+    await loadInvoices();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function submitExisting(id) {
+  try {
+    const res = await api(`/api/invoices/${id}/submit`, { method: "POST" });
+    if (res.ok) toast(`Submitted! IRN: ${res.invoice.fbr_irn}`);
+    else toast("FBR Rejected: " + res.error, true);
+    await loadInvoices();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function editInvoice(id) {
+  try {
+    const inv = await api(`/api/invoices/${id}`);
+    switchView("new-invoice");
+    EDITING_INVOICE_ID = inv.id;
+    document.getElementById("editBannerText").textContent = `Editing ${inv.local_invoice_no} (${inv.status})`;
+    document.getElementById("editBanner").style.display = "flex";
+    document.getElementById("invLocalNo").value = inv.local_invoice_no || "";
+    document.getElementById("invDate").value = inv.invoice_date || "";
+    document.getElementById("invType").value = inv.invoice_type || "Sale Invoice";
+    document.getElementById("invScenario").value = inv.scenario_id || "SN001";
+    document.getElementById("invChallanNo").value = inv.challan_no || "";
+    document.getElementById("invChallanDate").value = inv.challan_date || "";
+    document.getElementById("invPoNo").value = inv.po_no || "";
+    document.getElementById("invTax236Pct").value = inv.tax_236_pct || 0;
+    document.getElementById("buyerName").value = inv.buyer_business_name || "";
+    document.getElementById("buyerRegType").value = inv.buyer_registration_type || "Registered";
+    document.getElementById("buyerNtn").value = inv.buyer_ntn_cnic || "";
+    document.getElementById("buyerStrn").value = inv.buyer_strn || "";
+    document.getElementById("buyerProvince").value = inv.buyer_province || "Sindh";
+    document.getElementById("buyerAddress").value = inv.buyer_address || "";
+    document.getElementById("invRefNo").value = inv.invoice_ref_no || "";
+    document.getElementById("invNotes").value = inv.notes || "";
+    document.getElementById("itemsBody").innerHTML = "";
+    (inv.items || []).forEach(it => addItemRow(it));
+    recalcTotals(true);
+  } catch (e) { toast(e.message, true); }
+}
+
+
+let _hsTimer = null;
+let _hsCache = {};
+function onHsCodeInput(inp) {
+  const val = (inp.value || "").trim();
+  if (_hsCache[val]) {
+    if (inp.id === "catHs") {
+      const d = document.getElementById("catDesc");
+      if (d && !d.value.trim()) d.value = _hsCache[val];
+    } else if (inp.id === "purHs") {
+      const d = document.getElementById("purDesc");
+      if (d && !d.value.trim()) d.value = _hsCache[val];
+    } else if (inp.classList.contains("i-hs")) {
+      const tr = inp.closest("tr");
+      const d = tr ? tr.querySelector(".i-desc") : null;
+      if (d && !d.value.trim()) d.value = _hsCache[val];
+    }
+  }
+  clearTimeout(_hsTimer);
+  _hsTimer = setTimeout(async () => {
+    try {
+      const res = await api(`/api/hs-codes?q=${encodeURIComponent(val)}&limit=30`);
+      const dl = document.getElementById("hsCodeList");
+      if (!dl) return;
+      (res.items || []).forEach(x => { _hsCache[x.hs_code] = x.description; });
+      dl.innerHTML = (res.items || []).map(x => `<option value="${escAttr(x.hs_code)}">${esc(x.hs_code)} - ${esc(x.description)}</option>`).join("");
+    } catch (_) {}
+  }, 180);
+}
+
+function onItemFtPctChange(el) {
+  const tr = el.closest("tr");
+  const rid = tr.dataset.rowid;
+  const adv = document.getElementById("adv-" + rid);
+  const qty = parseFloat(tr.querySelector(".i-qty").value || 0);
+  const price = parseFloat(tr.querySelector(".i-price").value || 0);
+  const disc = parseFloat(adv.querySelector(".i-disc").value || 0);
+  const excl = Math.max(0, +(qty * price - disc).toFixed(2));
+  const pct = parseFloat(el.value || 0) || 0;
+  tr.querySelector(".i-ft").value = +(excl * pct / 100).toFixed(2);
+  recalcTotals(true);
+}
+
+function onUnitRpChange(el) {
+  const adv = el.closest("tr");
+  const rid = adv.id.replace("adv-", "");
+  const tr = document.querySelector(`#itemsBody tr.main-row[data-rowid="${rid}"]`);
+  const qty = tr ? parseFloat(tr.querySelector(".i-qty").value || 0) : 1;
+  const rp = parseFloat(el.value || 0) || 0;
+  adv.querySelector(".i-fnv").value = +(rp * qty).toFixed(2);
+  recalcTotals();
+}
+
+function updatePurTotal() {
+  const q = parseFloat(document.getElementById("purQty").value || 0);
+  const c = parseFloat(document.getElementById("purCost").value || 0);
+  document.getElementById("purTotal").value = fmt(q * c);
+}
+
+function refreshPurchaseCatalogDropdown() {
+  const sel = document.getElementById("purCatalogSelect");
+  if (!sel) return;
+  sel.innerHTML = `<option value="">-- Optional: Select from Catalog --</option>` +
+    CATALOG.map(c => `<option value="${c.id}">[${esc(c.product_code || c.id)}] ${esc(c.hs_code)} - ${esc(c.description)}</option>`).join("");
+}
+
+function applyPurchaseCatalog() {
+  const id = document.getElementById("purCatalogSelect").value;
+  const item = CATALOG.find(x => String(x.id) === String(id));
+  if (!item) return;
+  document.getElementById("purHs").value = item.hs_code || "";
+  document.getElementById("purDesc").value = item.description || "";
+  document.getElementById("purUom").value = item.uom || "Numbers, pieces, units";
+  document.getElementById("purCost").value = item.cost_price || item.unit_price || 0;
+  updatePurTotal();
+}
+
+async function loadPurchases() {
+  const q = encodeURIComponent(document.getElementById("purSearch")?.value || "");
+  const rows = await api(`/api/purchases?search=${q}`);
+  const tb = document.getElementById("purchasesTable");
+  if (!tb) return;
+  if (!rows.length) {
+    tb.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">No purchases recorded yet.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = rows.map(r => `
+    <tr>
+      <td>${esc(r.purchase_date)}</td>
+      <td><strong>${esc(r.supplier_name)}</strong>${r.supplier_ntn ? `<br/><span class="muted">NTN: ${esc(r.supplier_ntn)}</span>` : ""}</td>
+      <td>${esc(r.invoice_ref || "-")}</td>
+      <td><code>${esc(r.hs_code || "-")}</code></td>
+      <td>${esc(r.description)}</td>
+      <td class="num">${Number(r.quantity || 0)}</td>
+      <td class="num">${fmt(r.cost_price)}</td>
+      <td class="num"><strong>${fmt(r.total_amount)}</strong></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deletePurchase(${r.id})">Del</button></td>
+    </tr>
+  `).join("");
+}
+
+async function savePurchase() {
+  const selId = document.getElementById("purCatalogSelect").value;
+  const catItem = CATALOG.find(x => String(x.id) === String(selId));
+  const payload = {
+    purchase_date: document.getElementById("purDate").value || todayStr(),
+    supplier_name: document.getElementById("purSupplier").value.trim(),
+    supplier_ntn: document.getElementById("purNtn").value.trim(),
+    invoice_ref: document.getElementById("purRef").value.trim(),
+    product_code: catItem ? (catItem.product_code || "") : "",
+    hs_code: document.getElementById("purHs").value.trim(),
+    description: document.getElementById("purDesc").value.trim(),
+    uom: document.getElementById("purUom").value.trim() || "Numbers, pieces, units",
+    quantity: parseFloat(document.getElementById("purQty").value || 0),
+    cost_price: parseFloat(document.getElementById("purCost").value || 0),
+    notes: document.getElementById("purNotes").value.trim(),
+  };
+  if (!payload.supplier_name || !payload.description || payload.quantity <= 0) {
+    return toast("Supplier Name, Description aur Quantity zaroori hain.", true);
+  }
+  try {
+    await api("/api/purchases", { method: "POST", body: JSON.stringify(payload) });
+    toast("Purchase saved — Stock updated!");
+    document.getElementById("purRef").value = "";
+    document.getElementById("purDesc").value = "";
+    document.getElementById("purQty").value = "1";
+    document.getElementById("purCost").value = "0";
+    document.getElementById("purNotes").value = "";
+    document.getElementById("purCatalogSelect").value = "";
+    updatePurTotal();
+    await loadPurchases();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deletePurchase(id) {
+  if (!confirm("Delete this purchase entry?")) return;
+  try {
+    await api(`/api/purchases/${id}`, { method: "DELETE" });
+    toast("Purchase deleted.");
+    await loadPurchases();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function cloneInvoice(id) {
+  try {
+    const inv = await api(`/api/invoices/${id}`);
+    switchView("new-invoice");
+    resetInvoiceForm();
+    document.getElementById("invType").value = inv.invoice_type || "Sale Invoice";
+    document.getElementById("invScenario").value = inv.scenario_id || "SN001";
+    document.getElementById("invChallanNo").value = inv.challan_no || "";
+    document.getElementById("invChallanDate").value = inv.challan_date || "";
+    document.getElementById("invPoNo").value = inv.po_no || "";
+    document.getElementById("invTax236Pct").value = inv.tax_236_pct || 0;
+    document.getElementById("buyerName").value = inv.buyer_business_name || "";
+    document.getElementById("buyerRegType").value = inv.buyer_registration_type || "Registered";
+    document.getElementById("buyerNtn").value = inv.buyer_ntn_cnic || "";
+    document.getElementById("buyerStrn").value = inv.buyer_strn || "";
+    document.getElementById("buyerProvince").value = inv.buyer_province || "Sindh";
+    document.getElementById("buyerAddress").value = inv.buyer_address || "";
+    document.getElementById("invNotes").value = inv.notes || "";
+    document.getElementById("itemsBody").innerHTML = "";
+    (inv.items || []).forEach(it => addItemRow(it));
+    recalcTotals(true);
+    toast(`Cloned from ${inv.local_invoice_no} — ready to save as new invoice.`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function createCreditNote(id) {
+  try {
+    const inv = await api(`/api/invoices/${id}`);
+    switchView("new-invoice");
+    resetInvoiceForm();
+    document.getElementById("invType").value = "Credit Note";
+    document.getElementById("invRefNo").value = inv.fbr_irn || "";
+    document.getElementById("invScenario").value = inv.scenario_id || "SN001";
+    document.getElementById("buyerName").value = inv.buyer_business_name || "";
+    document.getElementById("buyerRegType").value = inv.buyer_registration_type || "Registered";
+    document.getElementById("buyerNtn").value = inv.buyer_ntn_cnic || "";
+    document.getElementById("buyerStrn").value = inv.buyer_strn || "";
+    document.getElementById("buyerProvince").value = inv.buyer_province || "Sindh";
+    document.getElementById("buyerAddress").value = inv.buyer_address || "";
+    document.getElementById("invNotes").value = `Credit Note against ${inv.local_invoice_no} (IRN: ${inv.fbr_irn || ""})`;
+    document.getElementById("itemsBody").innerHTML = "";
+    (inv.items || []).forEach(it => addItemRow(it));
+    recalcTotals(true);
+    toast("Credit Note pre-filled.");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteInvoice(id) {
+  try {
+    await api(`/api/invoices/${id}`, { method: "DELETE" });
+    await loadInvoices();
+    toast("Invoice deleted.");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function viewJson(id) {
+  const data = await api(`/api/invoices/${id}/json`);
+  document.getElementById("modalReqJson").textContent = JSON.stringify(data.request_payload, null, 2);
+  document.getElementById("modalRespJson").textContent = data.last_fbr_response
+    ? JSON.stringify(data.last_fbr_response, null, 2) : "Not yet sent to FBR.";
+  document.getElementById("jsonModal").classList.add("open");
+}
+
+/* ---------------- BULK INVOICE IMPORT ---------------- */
+function openImportModal() {
+  document.getElementById("importFile").value = "";
+  const r = document.getElementById("importResult");
+  r.style.display = "none"; r.textContent = "";
+  document.getElementById("importModal").classList.add("open");
+}
+async function runBulkImport() {
+  const fi = document.getElementById("importFile");
+  if (!fi.files || !fi.files[0]) { toast("Select an .xlsx or .csv file first.", true); return; }
+  const box = document.getElementById("importResult");
+  box.style.display = "block"; box.textContent = "Importing...";
+  try {
+    const b64 = await fileToBase64(fi.files[0]);
+    const r = await api("/api/invoices/import", {
+      method: "POST",
+      body: JSON.stringify({ filename: fi.files[0].name, content_base64: b64 })
+    });
+    let msg = `Imported ${r.imported_count} invoice(s) as Draft.`;
+    if (r.error_count > 0) msg += ` Errors (${r.error_count}): ${r.errors.join(" | ")}`;
+    box.textContent = msg;
+    toast(`Imported ${r.imported_count} draft invoice(s).`, r.error_count > 0);
+    await loadDashboard();
+    await loadInvoices();
+  } catch (e) {
+    box.textContent = "Import failed: " + e.message;
+    toast(e.message, true);
+  }
+}
+
+/* ---------------- FBR REPORTS ---------------- */
+function setReportType(type) {
+  CURRENT_REPORT = type;
+  document.getElementById("repTabMaster").classList.toggle("active", type === "master");
+  document.getElementById("repTabDetail").classList.toggle("active", type === "detail");
+  document.getElementById("repTabStock").classList.toggle("active", type === "stock");
+  loadReport();
+}
+
+function _reportQueryParams() {
+  const f = encodeURIComponent(document.getElementById("repFrom").value || "");
+  const t = encodeURIComponent(document.getElementById("repTo").value || "");
+  const s = encodeURIComponent(document.getElementById("repStatus").value || "All");
+  return `from=${f}&to=${t}&status=${s}`;
+}
+
+function exportCurrentReportCsv() {
+  const ep = CURRENT_REPORT === "master" ? "/api/reports/sales-master" : (CURRENT_REPORT === "detail" ? "/api/reports/sales-detail" : "/api/reports/stock");
+  window.location = `${ep}?${_reportQueryParams()}&format=csv`;
+}
+
+async function loadReport() {
+  const ep = CURRENT_REPORT === "master" ? "/api/reports/sales-master" : (CURRENT_REPORT === "detail" ? "/api/reports/sales-detail" : "/api/reports/stock");
+  const rows = await api(`${ep}?${_reportQueryParams()}`);
+  document.getElementById("repTitle").textContent =
+    CURRENT_REPORT === "master" ? "Sales Master Report for FBR" :
+    CURRENT_REPORT === "detail" ? "Sales Detail Report for FBR" :
+    "Stock in Hand By Date Wise";
+
+  const head = document.getElementById("repHead");
+  const body = document.getElementById("repBody");
+
+  if (CURRENT_REPORT === "master") {
+    head.innerHTML = `<tr><th>Invoice No</th><th>Date</th><th>Buyer</th><th>NTN</th><th>Challan/PO</th><th>FBR IRN</th><th>Status</th><th class="num">Excl. Tax</th><th class="num">Sales Tax</th><th class="num">F. Tax</th><th class="num">236 Tax</th><th class="num">Gross</th></tr>`;
+    let tExcl = 0, tSt = 0, tFt = 0, t236 = 0, tGross = 0;
+    rows.forEach(r => {
+      tExcl += Number(r.subtotal_excl_tax || 0);
+      tSt += Number(r.total_sales_tax || 0);
+      tFt += Number(r.total_further_tax || 0);
+      t236 += Number(r.tax_236_amount || 0);
+      tGross += Number(r.gross_total || r.grand_total || 0);
+    });
+    document.getElementById("repSummary").textContent =
+      `Invoices: ${rows.length} | Excl. Tax: PKR ${fmt(tExcl)} | Sales Tax: PKR ${fmt(tSt)} | Further Tax: PKR ${fmt(tFt)} | 236 Tax: PKR ${fmt(t236)} | Gross: PKR ${fmt(tGross)}`;
+    body.innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td><strong>${esc(r.local_invoice_no)}</strong></td>
+        <td>${esc(r.invoice_date)}</td>
+        <td>${esc(r.buyer_business_name)}</td>
+        <td>${esc(r.buyer_ntn_cnic || "—")}</td>
+        <td>${esc([r.challan_no, r.po_no].filter(Boolean).join(" / ") || "—")}</td>
+        <td><code style="font-size:11px;">${esc(r.fbr_irn || "—")}</code></td>
+        <td><span class="badge b-${escAttr(r.status)}">${esc(r.status)}</span></td>
+        <td class="num">${fmt(r.subtotal_excl_tax)}</td>
+        <td class="num">${fmt(r.total_sales_tax)}</td>
+        <td class="num">${fmt(r.total_further_tax)}</td>
+        <td class="num">${fmt(r.tax_236_amount || 0)}</td>
+        <td class="num"><strong>${fmt(r.gross_total || r.grand_total)}</strong></td>
+      </tr>
+    `).join("") : `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:20px;">No records in selected range.</td></tr>`;
+  } else if (CURRENT_REPORT === "stock") {
+    head.innerHTML = `<tr><th>Product ID</th><th>HS Code</th><th>Description</th><th>UoM</th><th class="num">Purchased Qty</th><th class="num">Sold Qty</th><th class="num">Stock In Hand</th><th class="num">Unit Cost</th><th class="num">Stock Value</th></tr>`;
+    let tPur = 0, tSold = 0, tHand = 0, tVal = 0;
+    rows.forEach(r => {
+      tPur += Number(r.purchased_qty || 0);
+      tSold += Number(r.sold_qty || 0);
+      tHand += Number(r.stock_in_hand || 0);
+      tVal += Number(r.stock_value || 0);
+    });
+    document.getElementById("repSummary").textContent = `Items: ${rows.length} | Purchased: ${tPur} | Sold: ${tSold} | Stock In Hand: ${tHand} | Total Stock Value: PKR ${fmt(tVal)}`;
+    body.innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td><strong>${esc(r.product_code || "-")}</strong></td>
+        <td><code>${esc(r.hs_code || "-")}</code></td>
+        <td>${esc(r.description)}</td>
+        <td>${esc(r.uom || "")}</td>
+        <td class="num">${Number(r.purchased_qty || 0)}</td>
+        <td class="num">${Number(r.sold_qty || 0)}</td>
+        <td class="num"><strong style="color:${Number(r.stock_in_hand) < 0 ? 'var(--red)' : 'var(--primary)'};">${Number(r.stock_in_hand || 0)}</strong></td>
+        <td class="num">${fmt(r.cost_price)}</td>
+        <td class="num"><strong>${fmt(r.stock_value)}</strong></td>
+      </tr>
+    `).join("") : `<tr><td colspan="9" style="text-align:center;padding:18px;color:var(--muted);">No stock items found.</td></tr>`;
+  } else {
+    head.innerHTML = `<tr><th>Invoice No</th><th>Date</th><th>Buyer</th><th>HS Code</th><th>Item Description</th><th class="num">Qty</th><th class="num">Excl. Tax</th><th>Rate</th><th class="num">Sales Tax</th><th class="num">F. Tax</th><th class="num">Line Total</th></tr>`;
+    let tQty = 0, tExcl = 0, tSt = 0, tTot = 0;
+    rows.forEach(r => {
+      tQty += Number(r.quantity || 0);
+      tExcl += Number(r.value_sales_excluding_st || 0);
+      tSt += Number(r.sales_tax_applicable || 0);
+      tTot += Number(r.total_values || 0);
+    });
+    document.getElementById("repSummary").textContent =
+      `Line Items: ${rows.length} | Total Qty: ${Number(tQty.toFixed(4))} | Excl. Tax: PKR ${fmt(tExcl)} | Sales Tax: PKR ${fmt(tSt)} | Total: PKR ${fmt(tTot)}`;
+    body.innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td><strong>${esc(r.local_invoice_no)}</strong></td>
+        <td>${esc(r.invoice_date)}</td>
+        <td>${esc(r.buyer_business_name)}</td>
+        <td><code>${esc(r.hs_code)}</code></td>
+        <td>${esc(r.product_description)}</td>
+        <td class="num">${Number(r.quantity || 0)}</td>
+        <td class="num">${fmt(r.value_sales_excluding_st)}</td>
+        <td>${esc(r.rate)}</td>
+        <td class="num">${fmt(r.sales_tax_applicable)}</td>
+        <td class="num">${fmt(r.further_tax)}</td>
+        <td class="num"><strong>${fmt(r.total_values)}</strong></td>
+      </tr>
+    `).join("") : `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No item records in selected range.</td></tr>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+libs/
+pip_cache/
+temp/
+pycache/
+__pycache__/
+*.pyc
+data/
