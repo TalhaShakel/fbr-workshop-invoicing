@@ -43,7 +43,7 @@ ALL_28_SCENARIOS = [
     ("SN013", "SN013 - Electricity Supply to Retailers", "Electricity Supply to Retailers"),
     ("SN014", "SN014 - Sale of Gas to CNG stations", "Gas to CNG stations"),
     ("SN015", "SN015 - Sale of mobile phones (Ninth Schedule)", "Mobile Phones"),
-    ("SN016", "SN016 - Processing / Conversion of Goods", "Processing/ Conversion of Goods"),
+    ("SN016", "SN016 - Processing / Conversion of Goods", "Processing/Conversion of Goods"),
     ("SN017", "SN017 - Sale of Goods where FED is charged in ST mode", "Goods (FED in ST Mode)"),
     ("SN018", "SN018 - Services where FED is charged in ST mode", "Services (FED in ST Mode)"),
     ("SN019", "SN019 - Services rendered or provided", "Services"),
@@ -67,7 +67,7 @@ COMMON_UOMS = [
     "KG",
     "Square Metre",
     "Square Meter",
-    "Litre",
+    "Liter",
     "Metre",
     "KWH",
     "Metric Ton",
@@ -118,6 +118,15 @@ def build_fbr_payload(invoice: dict, include_scenario: bool = True) -> dict:
         payload["scenarioId"] = invoice["scenario_id"]
 
     for item in invoice.get("items", []):
+        st_val = round(float(item["sales_tax_applicable"]), 2)
+        tot_val = round(float(item["total_values"]), 2)
+        rate_str = str(item.get("rate", ""))
+        m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", rate_str)
+        m_rs = re.search(r"(?:Rs\.?|rupees)\s*(\d+(?:\.\d+)?)", rate_str, re.I)
+        if m_pct and m_rs and st_val == 0:
+            st_val = round(float(item["value_sales_excluding_st"]) * float(m_pct.group(1)) / 100 + float(item["quantity"]) * float(m_rs.group(1)), 2)
+            tot_val = round(float(item["value_sales_excluding_st"]) + st_val + float(item.get("further_tax") or 0) + float(item.get("fed_payable") or 0), 2)
+
         payload["items"].append(
             {
                 "hsCode": item["hs_code"],
@@ -125,16 +134,17 @@ def build_fbr_payload(invoice: dict, include_scenario: bool = True) -> dict:
                 "rate": item["rate"],
                 "uoM": item["uom"],
                 "quantity": round(float(item["quantity"]), 4),
-                "totalValues": round(float(item["total_values"]), 2),
-                "valueSalesExcludingST": round(float(item["value_sales_excluding_st"]), 2),
+                "totalValues": tot_val,
+                                "valueSalesExcludingST": round(float(item["value_sales_excluding_st"]), 2),
+
                 "fixedNotifiedValueOrRetailPrice": round(
                     float(item.get("fixed_notified_value", 0) or 0), 2
                 ),
-                "salesTaxApplicable": round(float(item["sales_tax_applicable"]), 2),
+                                "salesTaxApplicable": st_val,
                 "salesTaxWithheldAtSource": round(
                     float(item.get("sales_tax_withheld_at_source", 0) or 0), 2
                 ),
-                "extraTax": round(float(item.get("extra_tax", 0) or 0), 2),
+                "extraTax": round(float(item["extra_tax"]), 2) if float(item.get("extra_tax") or 0) > 0 else "",
                 "furtherTax": round(float(item.get("further_tax", 0) or 0), 2),
                 "sroScheduleNo": item.get("sro_schedule_no", "") or "",
                 "fedPayable": round(float(item.get("fed_payable", 0) or 0), 2),
@@ -195,7 +205,7 @@ def preflight_validate_payload(payload: dict) -> list[str]:
             float(it.get("valueSalesExcludingST", 0))
             + float(it.get("salesTaxApplicable", 0))
             + float(it.get("furtherTax", 0))
-            + float(it.get("extraTax", 0))
+            + float(it.get("extraTax") or 0)
             + float(it.get("fedPayable", 0)),
             2,
         )
